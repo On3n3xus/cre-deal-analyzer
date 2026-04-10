@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { DealInput } from '@/lib/analysis';
 import { Building2, DollarSign, TrendingUp, Receipt } from 'lucide-react';
 
@@ -29,13 +30,21 @@ function Field({ label, value, onChange, placeholder, type = 'number' }: {
   placeholder?: string;
   type?: string;
 }) {
+  // Use displayValue so the field can be empty while editing (not forced to 0)
+  const [draft, setDraft] = useState<string | null>(null);
+  const displayValue = draft !== null ? draft : value;
+
   return (
     <div>
       <label>{label}</label>
       <input
         type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        value={displayValue}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          onChange(e.target.value);
+        }}
+        onBlur={() => setDraft(null)}
         placeholder={placeholder}
       />
     </div>
@@ -44,8 +53,12 @@ function Field({ label, value, onChange, placeholder, type = 'number' }: {
 
 export function DealForm({ input, onChange }: DealFormProps) {
   const set = (key: keyof DealInput) => (v: string) => {
-    const num = v === '' ? 0 : Number(v);
-    onChange({ ...input, [key]: num });
+    if (v === '' || v === '.') {
+      onChange({ ...input, [key]: 0 });
+    } else {
+      const num = Number(v);
+      if (!isNaN(num)) onChange({ ...input, [key]: num });
+    }
   };
 
   const setStr = (key: keyof DealInput) => (v: string) => {
